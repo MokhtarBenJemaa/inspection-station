@@ -87,15 +87,6 @@ OPC UA (asyncua, Basic256Sha256 / AES policies) · Modbus TCP · Factory I/O
 
 Vision-side setup and troubleshooting: [README_vision.md](README_vision.md).
 
-## Roadmap
-
-- [x] PLC chain: Ladder program, FIFO tracking, watchdog, OPC UA + Modbus, Factory I/O twin
-- [x] Phase 1: PatchCore validated on MVTec AD
-- [x] Upload interface linked to the PLC
-- [ ] PLC interlock "one part in the line at a time" + emitter confirmation sensor
-- [ ] Own dataset (webcam, fixed lighting) and real-time camera trigger
-- [ ] Supervision: drift monitoring and alerts (n8n)
-- [ ] 90-second demo video
 
 ## Credits
 
