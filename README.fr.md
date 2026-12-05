@@ -2,6 +2,7 @@
 
 # Station d'inspection visuelle temps réel — IA + automate + jumeau numérique
 https://github.com/user-attachments/assets/6c9b4edc-cfa8-481c-8777-8373a8470c7a
+
 **Français** · [English](README.md)
 
 Une station d'inspection qui va de l'image jusqu'à l'actionneur : un modèle de détection d'anomalies décide si
