@@ -1,0 +1,48 @@
+# ---------- Secrets: never commit ----------
+certs/
+*.pem
+*.der
+*.key
+.env
+
+# ---------- Python ----------
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---------- Data and large artefacts ----------
+# MVTec AD: not redistributable here (CC BY-NC-SA), re-downloaded by scripts/phase1_train.py
+datasets/
+# Exported model is ~230 MB (GitHub limit 100 MB); regenerate with scripts/phase1_train.py
+*.pt
+*.pth
+*.ckpt
+results/anomalib_export/
+results/Patchcore/
+results/inspector_check/
+*.log
+app_history*.csv
+
+# ---------- CODESYS temporary / per-user files ----------
+*.opt
+*.~u
+*.precompilecache
+*.compileinfo
+*.bootinfo
+*.bootinfo_guids
+*.Device.Application.xml
+*RECOVERED*
+
+# ---------- Local leftovers ----------
+plc_link_backup.py
+endpoints_output.txt
+
+# ---------- OS / editors ----------
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

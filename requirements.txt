@@ -1,0 +1,21 @@
+# Local Windows venv (Python 3.12) for the inspection app.
+#
+# STEP 1 - install PyTorch WITH CUDA first (NOT from this file), see README_vision.md:
+#   python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+# STEP 2 - then:
+#   python -m pip install -r requirements.txt
+#
+# anomalib MUST be the same version as in the Colab notebook (model.pt is a pickle of anomalib classes).
+anomalib==2.8.0
+
+# app
+streamlit>=1.50,<2
+altair>=5
+pandas>=2
+numpy>=1.26
+pillow>=10.1
+matplotlib>=3.8
+
+# PLC link (plc_link.py)
+asyncua>=1.1
+cryptography>=42

@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "category": "bottle",
+  "model": "patchcore",
+  "backbone": "wide_resnet50_2",
+  "layers": [
+    "layer2",
+    "layer3"
+  ],
+  "coreset_sampling_ratio": 0.1,
+  "image_size": [
+    256,
+    256
+  ],
+  "input": "RGB float tensor in [0,1], shape 1x3xHxW; resize + normalisation are done inside model.pt",
+  "normalization": {
+    "type": "imagenet",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "applied_inside_model": true
+  },
+  "score_type": "raw PatchCore nearest-neighbour distance (anomalib post-processor bypassed)",
+  "threshold": 28.38210500717163,
+  "threshold_method": "p99 of raw scores of 20 MVTec test/good images (good-only)",
+  "anomalib_adaptive_threshold_raw": 38.02370071411133,
+  "anomaly_map_vis": {
+    "min": 15.532468795776367,
+    "max": 35.477631258964536
+  },
+  "score_stats": {
+    "good_min": 21.06606674194336,
+    "good_max": 28.44061279296875,
+    "bad_min": 38.021995544433594,
+    "bad_max": 75.98805236816406
+  },
+  "metrics": {
+    "image_auroc": 1.0,
+    "pixel_auroc": 0.9856643080711365,
+    "escape_rate": 0.0,
+    "false_reject_rate": 0.05,
+    "latency_ms_mean": 66.10771084305303,
+    "latency_ms_p95": 73.7970200018026,
+    "latency_device": "NVIDIA GeForce RTX 2050"
+  },
+  "versions": {
+    "anomalib": "2.8.0",
+    "torch": "2.14.1+cu130",
+    "python": "3.12.1"
+  },
+  "trained_on": "local PC (scripts/phase1_train.py)"
+}

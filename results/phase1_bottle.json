@@ -1,0 +1,49 @@
+{
+  "image_auroc": 1.0,
+  "pixel_auroc": 0.9856643080711365,
+  "escape_rate": 0.0,
+  "false_reject_rate": 0.05,
+  "latency_ms_mean": 66.10771084305303,
+  "latency_ms_p95": 73.7970200018026,
+  "latency_device": "NVIDIA GeForce RTX 2050",
+  "category": "bottle",
+  "backbone": "wide_resnet50_2",
+  "layers": [
+    "layer2",
+    "layer3"
+  ],
+  "coreset_ratio": 0.1,
+  "train_batch": 8,
+  "eval_batch": 4,
+  "threshold": 28.38210500717163,
+  "good_percentile": 99.0,
+  "n_good_test": 20,
+  "n_bad_test": 63,
+  "n_escape": 0,
+  "n_false_reject": 1,
+  "adaptive_threshold_raw": 38.02370071411133,
+  "adaptive_escape_rate": 0.015873015873015872,
+  "adaptive_false_reject_rate": 0.0,
+  "n_latency": 83,
+  "n_warmup": 10,
+  "train_time_s": 229.84909440000774,
+  "memory_bank": [
+    21401,
+    1536
+  ],
+  "heatmaps": [
+    "good/008.png",
+    "good/001.png",
+    "good/012.png",
+    "good/013.png",
+    "broken_small/021.png",
+    "broken_large/012.png",
+    "broken_large/005.png",
+    "broken_small/013.png"
+  ],
+  "versions": {
+    "anomalib": "2.8.0",
+    "torch": "2.14.1+cu130",
+    "python": "3.12.1"
+  }
+}

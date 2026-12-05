@@ -1,0 +1,3135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 4" creationDateTime="2026-12-05T12:05:42.2197347" />
+  <contentHeader name="InspectionStation.project" modificationDateTime="2026-12-04T21:11:03.802803">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+    <addData>
+      <data name="http://www.3s-software.com/plcopenxml/projectinformation" handleUnknown="implementation">
+        <ProjectInformation />
+      </data>
+    </addData>
+  </contentHeader>
+  <types>
+    <dataTypes />
+    <pous />
+  </types>
+  <instances>
+    <configurations>
+      <configuration name="Device">
+        <resource name="Application">
+          <task name="MainTask" interval="PT0.02S" priority="1">
+            <pouInstance name="PLC_PRG" typeName="">
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </documentation>
+            </pouInstance>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/tasksettings" handleUnknown="implementation">
+                <TaskSettings KindOfTask="Cyclic" Interval="t#20ms" IntervalUnit="ms" WithinSPSTimeSlicing="true">
+                  <Watchdog Enabled="false" TimeUnit="ms" Sensitivity="1" />
+                </TaskSettings>
+              </data>
+              <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                <ObjectId>f5f720d3-e056-4237-bd5e-6b457a6d3d2e</ObjectId>
+              </data>
+            </addData>
+          </task>
+          <globalVars name="GVL_Vision">
+            <variable name="xNewPart">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> request: a new part has been inspected </xhtml>
+              </documentation>
+            </variable>
+            <variable name="xVerdictNOK">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> TRUE = bad part, written BEFORE xNewPart </xhtml>
+              </documentation>
+            </variable>
+            <variable name="xHeartbeat">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> toggled every 0.5 s while Python is alive </xhtml>
+              </documentation>
+            </variable>
+            <variable name="xReset">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> clears counters, queue and pending releases </xhtml>
+              </documentation>
+            </variable>
+            <variable name="xAck">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> request accepted </xhtml>
+              </documentation>
+            </variable>
+            <variable name="xVisionFault">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> no heartbeat for 2 s </xhtml>
+              </documentation>
+            </variable>
+            <variable name="iCountOK">
+              <type>
+                <INT />
+              </type>
+            </variable>
+            <variable name="iCountNOK">
+              <type>
+                <INT />
+              </type>
+            </variable>
+            <variable name="iCountFailSafe">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> boxes rejected because no verdict existed </xhtml>
+              </documentation>
+            </variable>
+            <variable name="iQueueLen">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> verdicts waiting in the FIFO </xhtml>
+              </documentation>
+            </variable>
+            <variable name="iPending">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> boxes still to release from conveyor 1 </xhtml>
+              </documentation>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                <ObjectId>4e0e8fc6-55e6-4623-9645-63b2dbed69c3</ObjectId>
+              </data>
+            </addData>
+            <documentation>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml"> GVL_Vision - exchanged with Python over OPC UA (tick it Read/Write in the Symbol Configuration) </xhtml>
+            </documentation>
+          </globalVars>
+          <globalVars name="GVL_IO">
+            <variable name="Emitter_Emit">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="S_Gate">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> end of conveyor 1 </xhtml>
+              </documentation>
+            </variable>
+            <variable name="S_Pusher">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> facing the pusher </xhtml>
+              </documentation>
+            </variable>
+            <variable name="Pusher_Front">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> pusher fully extended </xhtml>
+              </documentation>
+            </variable>
+            <variable name="Pusher_Back">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> pusher fully retracted </xhtml>
+              </documentation>
+            </variable>
+            <variable name="Conv_Entry">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> conveyor 1, used as the indexing gate </xhtml>
+              </documentation>
+            </variable>
+            <variable name="Conv_Main">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> conveyor 2 </xhtml>
+              </documentation>
+            </variable>
+            <variable name="Pusher_Extend">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> reject pusher </xhtml>
+              </documentation>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                <ObjectId>842458a5-b7b2-43f0-bf05-1e295d168e67</ObjectId>
+              </data>
+            </addData>
+            <documentation>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml"> GVL_IO - the 7 Factory I/O signals, mapped in the Modbus TCP Slave I/O Mapping tab </xhtml>
+            </documentation>
+          </globalVars>
+          <addData>
+            <data name="http://www.3s-software.com/plcopenxml/pou" handleUnknown="implementation">
+              <pou name="PRG_Station" pouType="program">
+                <interface>
+                  <localVars>
+                    <variable name="rtHb">
+                      <type>
+                        <derived name="R_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="rtNewPart">
+                      <type>
+                        <derived name="R_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="rtPusher">
+                      <type>
+                        <derived name="R_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="ftHb">
+                      <type>
+                        <derived name="F_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="ftGate">
+                      <type>
+                        <derived name="F_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="tonWatchdog">
+                      <type>
+                        <derived name="TON" />
+                      </type>
+                    </variable>
+                    <variable name="fbFifo">
+                      <type>
+                        <derived name="FB_FifoBool" />
+                      </type>
+                    </variable>
+                    <variable name="xHbUp">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xHbDown">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xNewPartPulse">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xAccept">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xGatePassed">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xBoxAtPusher">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xReject">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xPushing">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="iReleasePending">
+                      <type>
+                        <INT />
+                      </type>
+                    </variable>
+                  </localVars>
+                  <documentation>
+                    <xhtml xmlns="http://www.w3.org/1999/xhtml"> PLC_PRG in Structured Text - REFERENCE ONLY.
+   It does exactly what the 22 Ladder rungs in the guide do, in the same order.
+   Use it to check your Ladder, or paste it into an ST program if a rung will not draw. </xhtml>
+                  </documentation>
+                </interface>
+                <body>
+                  <ST>
+                    <xhtml xmlns="http://www.w3.org/1999/xhtml">(* --- Rungs 1-3: watchdog on the Python heartbeat --- *)
+rtHb(CLK := GVL_Vision.xHeartbeat);   xHbUp   := rtHb.Q;
+ftHb(CLK := GVL_Vision.xHeartbeat);   xHbDown := ftHb.Q;
+tonWatchdog(IN := NOT xHbUp AND NOT xHbDown, PT := T#2S);
+GVL_Vision.xVisionFault := tonWatchdog.Q;
+
+(* --- Rungs 4-8: handshake with Python --- *)
+rtNewPart(CLK := GVL_Vision.xNewPart);
+xNewPartPulse := rtNewPart.Q;
+xAccept := xNewPartPulse AND NOT GVL_Vision.xVisionFault AND NOT fbFifo.xFull;
+IF xAccept THEN
+    GVL_Vision.xAck := TRUE;
+END_IF
+IF NOT GVL_Vision.xNewPart THEN
+    GVL_Vision.xAck := FALSE;
+END_IF
+IF xAccept THEN
+    iReleasePending := iReleasePending + 1;
+END_IF
+
+(* --- Rungs 9-12: indexing gate on conveyor 1 --- *)
+ftGate(CLK := GVL_IO.S_Gate);
+xGatePassed := ftGate.Q;
+IF xGatePassed THEN
+    iReleasePending := iReleasePending - 1;
+END_IF
+IF iReleasePending &lt; 0 THEN
+    iReleasePending := 0;
+END_IF
+GVL_IO.Conv_Entry := (iReleasePending &gt; 0) AND NOT GVL_Vision.xVisionFault;
+
+(* --- Rungs 13-14: box at the reject station, FIFO --- *)
+rtPusher(CLK := GVL_IO.S_Pusher);
+xBoxAtPusher := rtPusher.Q;
+fbFifo(xPush := xAccept, xValue := GVL_Vision.xVerdictNOK,
+       xPop := xBoxAtPusher, xClear := GVL_Vision.xReset);
+
+(* --- Rungs 15-19: decision and counters --- *)
+xReject := xBoxAtPusher AND (fbFifo.xOut OR fbFifo.xPopEmpty OR GVL_Vision.xVisionFault);
+IF xReject THEN
+    xPushing := TRUE;
+    GVL_Vision.iCountNOK := GVL_Vision.iCountNOK + 1;
+END_IF
+IF xBoxAtPusher AND NOT xReject THEN
+    GVL_Vision.iCountOK := GVL_Vision.iCountOK + 1;
+END_IF
+IF xBoxAtPusher AND fbFifo.xPopEmpty THEN
+    GVL_Vision.iCountFailSafe := GVL_Vision.iCountFailSafe + 1;
+END_IF
+
+(* --- Rungs 20-22: pusher cycle and main conveyor --- *)
+IF GVL_IO.Pusher_Front THEN
+    xPushing := FALSE;
+END_IF
+GVL_IO.Pusher_Extend := xPushing;
+GVL_IO.Conv_Main := NOT xPushing AND GVL_IO.Pusher_Back;
+
+(* --- Outputs to Python and reset --- *)
+GVL_Vision.iQueueLen := fbFifo.iCount;
+GVL_Vision.iPending  := iReleasePending;
+IF GVL_Vision.xReset THEN
+    GVL_Vision.iCountOK       := 0;
+    GVL_Vision.iCountNOK      := 0;
+    GVL_Vision.iCountFailSafe := 0;
+    iReleasePending           := 0;
+END_IF</xhtml>
+                  </ST>
+                </body>
+                <addData>
+                  <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                    <ObjectId>921a03a3-cbef-47a8-b3f2-02c5b8332178</ObjectId>
+                  </data>
+                </addData>
+              </pou>
+            </data>
+            <data name="http://www.3s-software.com/plcopenxml/pou" handleUnknown="implementation">
+              <pou name="PLC_PRG" pouType="program">
+                <interface>
+                  <localVars>
+                    <variable name="rtHb">
+                      <type>
+                        <derived name="R_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="rtNewPart">
+                      <type>
+                        <derived name="R_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="rtPusher">
+                      <type>
+                        <derived name="R_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="ftHb">
+                      <type>
+                        <derived name="F_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="ftGate">
+                      <type>
+                        <derived name="F_TRIG" />
+                      </type>
+                    </variable>
+                    <variable name="tonWatchdog">
+                      <type>
+                        <derived name="TON" />
+                      </type>
+                    </variable>
+                    <variable name="fbFifo">
+                      <type>
+                        <derived name="FB_FifoBool" />
+                      </type>
+                    </variable>
+                    <variable name="xHbUp">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xHbDown">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xNewPartPulse">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xAccept">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xGatePassed">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xBoxAtPusher">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xReject">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xPushing">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="iReleasePending">
+                      <type>
+                        <INT />
+                      </type>
+                    </variable>
+                    <variable name="xNegative">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="xHasPending">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="tpEmit">
+                      <type>
+                        <derived name="TP" />
+                      </type>
+                    </variable>
+                  </localVars>
+                  <documentation>
+                    <xhtml xmlns="http://www.w3.org/1999/xhtml"> PLC_PRG in Structured Text - REFERENCE ONLY.
+   It does exactly what the 22 Ladder rungs in the guide do, in the same order.
+   Use it to check your Ladder, or paste it into an ST program if a rung will not draw. </xhtml>
+                  </documentation>
+                </interface>
+                <body>
+                  <LD>
+                    <!--ObjectVersion: LD1-->
+                    <leftPowerRail localId="0">
+                      <position x="0" y="0" />
+                      <connectionPointOut formalParameter="none" />
+                    </leftPowerRail>
+                    <comment localId="1" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="2">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="4" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHeartbeat</variable>
+                    </contact>
+                    <block localId="3" typeName="R_TRIG" instanceName="rtHb">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="CLK">
+                          <connectionPointIn>
+                            <connection refLocalId="4" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="5" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="3" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHbUp</variable>
+                    </coil>
+                    <comment localId="6" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="7">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="9" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHeartbeat</variable>
+                    </contact>
+                    <block localId="8" typeName="F_TRIG" instanceName="ftHb">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="CLK">
+                          <connectionPointIn>
+                            <connection refLocalId="9" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="10" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="8" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHbDown</variable>
+                    </coil>
+                    <comment localId="11" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="12">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="14" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHbUp</variable>
+                    </contact>
+                    <contact localId="15" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="14" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHbDown</variable>
+                    </contact>
+                    <inVariable localId="16">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>T#2S</expression>
+                    </inVariable>
+                    <block localId="13" typeName="TON" instanceName="tonWatchdog">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="IN">
+                          <connectionPointIn>
+                            <connection refLocalId="15" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="PT">
+                          <connectionPointIn>
+                            <connection refLocalId="16" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="ET">
+                          <connectionPointOut>
+                            <expression />
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL TIME</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="17" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="13" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xVisionFault</variable>
+                    </coil>
+                    <comment localId="18" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="19">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="21" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xNewPart</variable>
+                    </contact>
+                    <block localId="20" typeName="R_TRIG" instanceName="rtNewPart">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="CLK">
+                          <connectionPointIn>
+                            <connection refLocalId="21" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="22" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="20" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xNewPartPulse</variable>
+                    </coil>
+                    <comment localId="23" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="24">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="25" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xNewPartPulse</variable>
+                    </contact>
+                    <contact localId="26" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="25" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xVisionFault</variable>
+                    </contact>
+                    <contact localId="27" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="26" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>fbFifo.xFull</variable>
+                    </contact>
+                    <coil localId="28" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="27" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xAccept</variable>
+                    </coil>
+                    <comment localId="29" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="30">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="32" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xAccept</variable>
+                    </contact>
+                    <inVariable localId="33">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>T#300MS</expression>
+                    </inVariable>
+                    <block localId="31" typeName="TP" instanceName="tpEmit">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="IN">
+                          <connectionPointIn>
+                            <connection refLocalId="32" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="PT">
+                          <connectionPointIn>
+                            <connection refLocalId="33" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="ET">
+                          <connectionPointOut>
+                            <expression />
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL TIME</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="34" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="31" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>Emitter_Emit</variable>
+                    </coil>
+                    <comment localId="35" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="36">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="37" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xAccept</variable>
+                    </contact>
+                    <coil localId="38" negated="false" storage="set">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="37" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xAck</variable>
+                    </coil>
+                    <comment localId="39" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="40">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="41" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xNewPart</variable>
+                    </contact>
+                    <coil localId="42" negated="false" storage="reset">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="41" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xAck</variable>
+                    </coil>
+                    <comment localId="43" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="44">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="46" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xAccept</variable>
+                    </contact>
+                    <inVariable localId="47">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>iReleasePending</expression>
+                    </inVariable>
+                    <inVariable localId="48">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>1</expression>
+                    </inVariable>
+                    <block localId="45" typeName="ADD">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="46" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="47" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="48" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>iReleasePending</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="49" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="50">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="52" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>S_Gate</variable>
+                    </contact>
+                    <block localId="51" typeName="F_TRIG" instanceName="ftGate">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="CLK">
+                          <connectionPointIn>
+                            <connection refLocalId="52" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="53" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="51" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xGatePassed</variable>
+                    </coil>
+                    <comment localId="54" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="55">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="57" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xGatePassed</variable>
+                    </contact>
+                    <inVariable localId="58">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>iReleasePending</expression>
+                    </inVariable>
+                    <inVariable localId="59">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>1</expression>
+                    </inVariable>
+                    <block localId="56" typeName="SUB">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="57" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="58" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="59" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>iReleasePending</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="60" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="61">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <inVariable localId="63">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>iReleasePending</expression>
+                    </inVariable>
+                    <inVariable localId="64">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="62" typeName="LT">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="0" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="63" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="64" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Out1">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="65" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="62" formalParameter="Out1" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xNegative</variable>
+                    </coil>
+                    <comment localId="66" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="67">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="69" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xNegative</variable>
+                    </contact>
+                    <inVariable localId="70">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="68" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="69" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="70" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>iReleasePending</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="71" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="72">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <inVariable localId="74">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>iReleasePending</expression>
+                    </inVariable>
+                    <inVariable localId="75">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="73" typeName="GT">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="0" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="74" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="75" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Out1">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="76" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="73" formalParameter="Out1" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHasPending</variable>
+                    </coil>
+                    <comment localId="77" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="78">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="79" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xHasPending</variable>
+                    </contact>
+                    <contact localId="80" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="79" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xVisionFault</variable>
+                    </contact>
+                    <coil localId="81" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="80" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>Conv_Entry</variable>
+                    </coil>
+                    <comment localId="82" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="83">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="85" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>S_Pusher</variable>
+                    </contact>
+                    <block localId="84" typeName="R_TRIG" instanceName="rtPusher">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="CLK">
+                          <connectionPointIn>
+                            <connection refLocalId="85" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="Q">
+                          <connectionPointOut />
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <coil localId="86" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="84" formalParameter="Q" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xBoxAtPusher</variable>
+                    </coil>
+                    <comment localId="87" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="88">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <inVariable localId="90">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>xAccept</expression>
+                    </inVariable>
+                    <inVariable localId="91">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>GVL_Vision.xVerdictNOK</expression>
+                    </inVariable>
+                    <inVariable localId="92">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>xBoxAtPusher</expression>
+                    </inVariable>
+                    <inVariable localId="93">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>GVL_Vision.xReset</expression>
+                    </inVariable>
+                    <block localId="89" typeName="FB_FifoBool" instanceName="fbFifo">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="0" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="xPush">
+                          <connectionPointIn>
+                            <connection refLocalId="90" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="xValue">
+                          <connectionPointIn>
+                            <connection refLocalId="91" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="xPop">
+                          <connectionPointIn>
+                            <connection refLocalId="92" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="xClear">
+                          <connectionPointIn>
+                            <connection refLocalId="93" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="xOut">
+                          <connectionPointOut>
+                            <expression />
+                          </connectionPointOut>
+                        </variable>
+                        <variable formalParameter="xPopEmpty">
+                          <connectionPointOut>
+                            <expression />
+                          </connectionPointOut>
+                        </variable>
+                        <variable formalParameter="xFull">
+                          <connectionPointOut>
+                            <expression />
+                          </connectionPointOut>
+                        </variable>
+                        <variable formalParameter="iCount">
+                          <connectionPointOut>
+                            <expression />
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">functionblock</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL BOOL BOOL BOOL BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="94" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="95">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="96" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xBoxAtPusher</variable>
+                    </contact>
+                    <contact localId="97" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="96" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>fbFifo.xOut</variable>
+                    </contact>
+                    <contact localId="98" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="96" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>fbFifo.xPopEmpty</variable>
+                    </contact>
+                    <contact localId="99" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="96" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xVisionFault</variable>
+                    </contact>
+                    <coil localId="100" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="97" />
+                        <connection refLocalId="98" />
+                        <connection refLocalId="99" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReject</variable>
+                    </coil>
+                    <comment localId="101" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="102">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="103" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReject</variable>
+                    </contact>
+                    <coil localId="104" negated="false" storage="set">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="103" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xPushing</variable>
+                    </coil>
+                    <comment localId="105" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="106">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="107" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>Pusher_Front</variable>
+                    </contact>
+                    <coil localId="108" negated="false" storage="reset">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="107" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xPushing</variable>
+                    </coil>
+                    <comment localId="109" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="110">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="111" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xPushing</variable>
+                    </contact>
+                    <coil localId="112" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="111" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>Pusher_Extend</variable>
+                    </coil>
+                    <comment localId="113" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="114">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="115" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xPushing</variable>
+                    </contact>
+                    <contact localId="116" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="115" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>Pusher_Back</variable>
+                    </contact>
+                    <coil localId="117" negated="false" storage="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="116" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>Conv_Main</variable>
+                    </coil>
+                    <comment localId="118" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="119">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="121" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReject</variable>
+                    </contact>
+                    <inVariable localId="122">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>GVL_Vision.iCountNOK</expression>
+                    </inVariable>
+                    <inVariable localId="123">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>1</expression>
+                    </inVariable>
+                    <block localId="120" typeName="ADD">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="121" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="122" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="123" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iCountNOK</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="124" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="125">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="127" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xBoxAtPusher</variable>
+                    </contact>
+                    <contact localId="128" negated="true" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="127" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReject</variable>
+                    </contact>
+                    <inVariable localId="129">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>GVL_Vision.iCountOK</expression>
+                    </inVariable>
+                    <inVariable localId="130">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>1</expression>
+                    </inVariable>
+                    <block localId="126" typeName="ADD">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="128" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="129" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="130" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iCountOK</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="131" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="132">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="134" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xBoxAtPusher</variable>
+                    </contact>
+                    <contact localId="135" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="134" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>fbFifo.xPopEmpty</variable>
+                    </contact>
+                    <inVariable localId="136">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>GVL_Vision.iCountFailSafe</expression>
+                    </inVariable>
+                    <inVariable localId="137">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>1</expression>
+                    </inVariable>
+                    <block localId="133" typeName="ADD">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="135" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="136" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In3">
+                          <connectionPointIn>
+                            <connection refLocalId="137" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iCountFailSafe</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="138" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="139">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <inVariable localId="141">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>fbFifo.iCount</expression>
+                    </inVariable>
+                    <block localId="140" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="0" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="141" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iPending</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="142" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="143">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <inVariable localId="145">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>iReleasePending</expression>
+                    </inVariable>
+                    <block localId="144" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="0" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="145" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iPending</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="146" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="147">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="149" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReset</variable>
+                    </contact>
+                    <inVariable localId="150">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="148" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="149" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="150" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iCountOK</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="151" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="152">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="154" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReset</variable>
+                    </contact>
+                    <inVariable localId="155">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="153" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="154" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="155" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iCountNOK</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="156" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="157">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="159" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReset</variable>
+                    </contact>
+                    <inVariable localId="160">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="158" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="159" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="160" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>GVL_Vision.iCountFailSafe</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <comment localId="161" height="0" width="0">
+                      <position x="0" y="0" />
+                      <content>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </content>
+                    </comment>
+                    <vendorElement localId="162">
+                      <position x="0" y="0" />
+                      <alternativeText>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+                      </alternativeText>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                          <ElementType xmlns="">networktitle</ElementType>
+                        </data>
+                      </addData>
+                    </vendorElement>
+                    <contact localId="164" negated="false" storage="none" edge="none">
+                      <position x="0" y="0" />
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                      <connectionPointOut />
+                      <variable>xReset</variable>
+                    </contact>
+                    <inVariable localId="165">
+                      <position x="0" y="0" />
+                      <connectionPointOut />
+                      <expression>0</expression>
+                    </inVariable>
+                    <block localId="163" typeName="MOVE">
+                      <position x="0" y="0" />
+                      <inputVariables>
+                        <variable formalParameter="EN">
+                          <connectionPointIn>
+                            <connection refLocalId="164" />
+                          </connectionPointIn>
+                        </variable>
+                        <variable formalParameter="In2">
+                          <connectionPointIn>
+                            <connection refLocalId="165" />
+                          </connectionPointIn>
+                        </variable>
+                      </inputVariables>
+                      <inOutVariables />
+                      <outputVariables>
+                        <variable formalParameter="ENO">
+                          <connectionPointOut />
+                        </variable>
+                        <variable formalParameter="Out2">
+                          <connectionPointOut>
+                            <expression>iReleasePending</expression>
+                          </connectionPointOut>
+                        </variable>
+                      </outputVariables>
+                      <addData>
+                        <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                          <CallType xmlns="">operator</CallType>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/inputparamtypes" handleUnknown="implementation">
+                          <InputParamTypes xmlns="">BOOL</InputParamTypes>
+                        </data>
+                        <data name="http://www.3s-software.com/plcopenxml/outputparamtypes" handleUnknown="implementation">
+                          <OutputParamTypes xmlns="" />
+                        </data>
+                      </addData>
+                    </block>
+                    <rightPowerRail localId="2147483646">
+                      <position x="0" y="0" />
+                      <connectionPointIn />
+                    </rightPowerRail>
+                  </LD>
+                </body>
+                <addData>
+                  <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                    <ObjectId>bbeb0856-1caf-4b1e-aa64-e0f0b15b9b40</ObjectId>
+                  </data>
+                </addData>
+              </pou>
+            </data>
+            <data name="http://www.3s-software.com/plcopenxml/pou" handleUnknown="implementation">
+              <pou name="FB_FifoBool" pouType="functionBlock">
+                <interface>
+                  <inputVars>
+                    <variable name="xPush">
+                      <type>
+                        <BOOL />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> one-scan pulse: store xValue at the end </xhtml>
+                      </documentation>
+                    </variable>
+                    <variable name="xValue">
+                      <type>
+                        <BOOL />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> TRUE = NOK </xhtml>
+                      </documentation>
+                    </variable>
+                    <variable name="xPop">
+                      <type>
+                        <BOOL />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> one-scan pulse: take the oldest verdict out </xhtml>
+                      </documentation>
+                    </variable>
+                    <variable name="xClear">
+                      <type>
+                        <BOOL />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> empty the queue </xhtml>
+                      </documentation>
+                    </variable>
+                  </inputVars>
+                  <outputVars>
+                    <variable name="xOut">
+                      <type>
+                        <BOOL />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> verdict just taken out (valid in the scan of the pop) </xhtml>
+                      </documentation>
+                    </variable>
+                    <variable name="xPopEmpty">
+                      <type>
+                        <BOOL />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> TRUE for one scan when a pop found the queue empty </xhtml>
+                      </documentation>
+                    </variable>
+                    <variable name="xFull">
+                      <type>
+                        <BOOL />
+                      </type>
+                    </variable>
+                    <variable name="iCount">
+                      <type>
+                        <INT />
+                      </type>
+                    </variable>
+                  </outputVars>
+                  <localVars>
+                    <variable name="aBuf">
+                      <type>
+                        <array>
+                          <dimension lower="0" upper="15" />
+                          <baseType>
+                            <BOOL />
+                          </baseType>
+                        </array>
+                      </type>
+                    </variable>
+                    <variable name="iHead">
+                      <type>
+                        <INT />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> next slot to read </xhtml>
+                      </documentation>
+                    </variable>
+                    <variable name="iTail">
+                      <type>
+                        <INT />
+                      </type>
+                      <documentation>
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml"> next slot to write </xhtml>
+                      </documentation>
+                    </variable>
+                  </localVars>
+                  <documentation>
+                    <xhtml xmlns="http://www.w3.org/1999/xhtml"> ===== DECLARATION PART (top of the editor) ===== </xhtml>
+                  </documentation>
+                </interface>
+                <body>
+                  <ST>
+                    <xhtml xmlns="http://www.w3.org/1999/xhtml">(* ===== IMPLEMENTATION PART (bottom of the editor) ===== *)
+xPopEmpty := FALSE;
+
+IF xClear THEN
+    iHead  := 0;
+    iTail  := 0;
+    iCount := 0;
+    xOut   := FALSE;
+END_IF
+
+(* Pop before push, so a full queue can still accept a push in the same scan *)
+IF xPop THEN
+    IF iCount &gt; 0 THEN
+        xOut   := aBuf[iHead];
+        iHead  := (iHead + 1) MOD 16;
+        iCount := iCount - 1;
+    ELSE
+        xOut      := TRUE;   (* no verdict = treat as NOK (fail-safe) *)
+        xPopEmpty := TRUE;
+    END_IF
+END_IF
+
+IF xPush AND iCount &lt; 16 THEN
+    aBuf[iTail] := xValue;
+    iTail  := (iTail + 1) MOD 16;
+    iCount := iCount + 1;
+END_IF
+
+xFull := iCount &gt;= 16;</xhtml>
+                  </ST>
+                </body>
+                <addData>
+                  <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                    <ObjectId>c2a64ea5-b8a9-4e06-b610-2ee5b36d1dfb</ObjectId>
+                  </data>
+                </addData>
+              </pou>
+            </data>
+            <data name="http://www.3s-software.com/plcopenxml/libraries" handleUnknown="implementation">
+              <Libraries>
+                <Library Name="#IoStandard" Namespace="IoStandard" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="true" DefaultResolution="IoStandard, 3.5.22.0 (System)" />
+                <Library Name="#3SLicense" Namespace="_3S_LICENSE" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="false" DefaultResolution="3SLicense, 0.0.0.0 (CODESYS)" ResolverGuid="97c3b452-d9fa-4ac2-9d0c-3d420aa6d95b" />
+                <Library Name="#CAA Device Diagnosis" Namespace="DED" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="false" DefaultResolution="CAA Device Diagnosis, 3.5.22.0 (CAA Technical Workgroup)" />
+                <Library Name="#Standard" Namespace="Standard" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="Standard, * (System)" />
+                <Library Name="#BreakpointLogging" Namespace="BPLog" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="false" DefaultResolution="Breakpoint Logging Functions, * (3S - Smart Software Solutions GmbH)" />
+                <Library Name="#IecVarAccess" Namespace="IecVarAccessLibrary" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="false" DefaultResolution="IecVarAccess, 3.3.1.20 (System)" />
+                <Library Name="#IoDrvEthernet" Namespace="IoDrvEthernet" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="false" DefaultResolution="IoDrvEthernet, 4.2.0.0 (3S - Smart Software Solutions GmbH)" />
+                <Library Name="#IoDrvModbusTCP" Namespace="IoDrvModbusTCP" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="true" LinkAllContent="false" DefaultResolution="IoDrvModbusTCP, 4.6.0.0 (CODESYS)" />
+                <PlaceholderRedirections>
+                  <PlaceholderRedirection Placeholder="Standard" Redirection="Standard, 3.5.22.0 (System)" />
+                  <PlaceholderRedirection Placeholder="StringUtils" Redirection="StringUtils, 3.5.22.0 (System)" />
+                  <PlaceholderRedirection Placeholder="AlarmManager" Redirection="AlarmManager, 4.9.0.0 (Intern)" />
+                  <PlaceholderRedirection Placeholder="Collections" Redirection="Collections, 3.5.17.0 (System)" />
+                  <PlaceholderRedirection Placeholder="VisuShared" Redirection="VisuShared, 4.8.0.0 (System)" />
+                  <PlaceholderRedirection Placeholder="Util" Redirection="Util, 3.5.22.0 (System)" />
+                </PlaceholderRedirections>
+                <addData>
+                  <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                    <ObjectId>13d49a55-e0ae-4160-8da3-cd4d7f797c58</ObjectId>
+                  </data>
+                </addData>
+              </Libraries>
+            </data>
+            <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+              <ObjectId>0136f927-9224-4add-a42c-474e1ab6eeb4</ObjectId>
+            </data>
+          </addData>
+        </resource>
+        <addData>
+          <data name="Device" handleUnknown="discard">
+            <Device xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="">
+              <DeviceType>
+                <DeviceIdentification>
+                  <Type>4096</Type>
+                  <Id>0000 0004</Id>
+                  <Version>3.5.22.40</Version>
+                </DeviceIdentification>
+                <Connector moduleType="256" interface="Common.PCI" connectorId="0">
+                  <HostParameterSet />
+                </Connector>
+                <Connector moduleType="769" interface="SafetyInterface" connectorId="1">
+                  <HostParameterSet />
+                </Connector>
+                <DeviceParameterSet />
+                <DriverInfo />
+              </DeviceType>
+            </Device>
+          </data>
+          <data name="configurations" handleUnknown="discard">
+            <configurations>
+              <configuration name="Ethernet">
+                <addData>
+                  <data name="Device" handleUnknown="discard">
+                    <Device xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="">
+                      <DeviceType>
+                        <DeviceIdentification>
+                          <Type>110</Type>
+                          <Id>0000 0002</Id>
+                          <Version>4.2.0.0</Version>
+                        </DeviceIdentification>
+                        <Connector moduleType="110" role="child" interface="Common.PCI" connectorId="1">
+                          <HostParameterSet />
+                        </Connector>
+                        <Connector moduleType="111" interface="Common.Ethernet" connectorId="2" hostpath="1">
+                          <HostParameterSet>
+                            <ParameterSection>
+                              <Name>IP-Settings PLC 2</Name>
+                              <Description />
+                              <Parameter ParameterId="200" type="std:WSTRING" IndexInDevDesc="24">
+                                <Attributes />
+                                <Value name="_x0032_00" visiblename="NetworkInterfaceName" desc="Configured Name of Ethernet Interface (PLC 2).">""</Value>
+                                <Name>NetworkInterfaceName</Name>
+                                <Description>Configured Name of Ethernet Interface (PLC 2).</Description>
+                              </Parameter>
+                              <Parameter ParameterId="201" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="25">
+                                <Attributes />
+                                <Value name="_x0032_01" visiblename="IPAddress" desc="Configured IP Address of the Ethernet Interface (PLC 2).">[192,168,0,2]</Value>
+                                <Name>IPAddress</Name>
+                                <Description>Configured IP Address of the Ethernet Interface (PLC 2).</Description>
+                              </Parameter>
+                              <Parameter ParameterId="202" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="26">
+                                <Attributes />
+                                <Value name="_x0032_02" visiblename="SubnetMask" desc="Configured Subnet Mask of the Ethernet Interface (PLC 2).">[255,255,255,0]</Value>
+                                <Name>SubnetMask</Name>
+                                <Description>Configured Subnet Mask of the Ethernet Interface (PLC 2).</Description>
+                              </Parameter>
+                              <Parameter ParameterId="203" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="27">
+                                <Attributes />
+                                <Value name="_x0032_03" visiblename="GatewayAddress" desc="Configured Default Gateway of the Ethernet Interface (PLC 2).">[0,0,0,0]</Value>
+                                <Name>GatewayAddress</Name>
+                                <Description>Configured Default Gateway of the Ethernet Interface (PLC 2).</Description>
+                              </Parameter>
+                            </ParameterSection>
+                            <Parameter ParameterId="0" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="0">
+                              <Attributes />
+                              <Value name="_x0030_" visiblename="IPAddress" desc="Configure IP Address of the Controller on the EtherNet bus (IP).">[192,168,110,183]</Value>
+                              <Name>IPAddress</Name>
+                              <Description>Configure IP Address of the Controller on the EtherNet bus (IP).</Description>
+                            </Parameter>
+                            <Parameter ParameterId="1" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="1">
+                              <Attributes />
+                              <Value name="_x0031_" visiblename="SubnetMask" desc="Configure IP Address of the Controller on the EtherNet bus (Mask).">[255,255,255,0]</Value>
+                              <Name>SubnetMask</Name>
+                              <Description>Configure IP Address of the Controller on the EtherNet bus (Mask).</Description>
+                            </Parameter>
+                            <Parameter ParameterId="2" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="2">
+                              <Attributes />
+                              <Value name="_x0032_" visiblename="GatewayAddress" desc="Configure IP Address of the Controller on the EtherNet bus (Gateway).">[192,168,110,1]</Value>
+                              <Name>GatewayAddress</Name>
+                              <Description>Configure IP Address of the Controller on the EtherNet bus (Gateway).</Description>
+                            </Parameter>
+                            <Parameter ParameterId="3" type="localTypes:TransferRateType" IndexInDevDesc="3">
+                              <Attributes />
+                              <Value name="_x0033_" visiblename="TransferRate" desc="Configure Bus speed of the EtherNet.">0</Value>
+                              <Name>TransferRate</Name>
+                              <Description>Configure Bus speed of the EtherNet.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="4" type="localTypes:IPConfigModeType" IndexInDevDesc="4">
+                              <Attributes />
+                              <Value name="_x0034_" visiblename="IPConfigMode" desc="Configure the method this device uses for obtaining an IP address.">1</Value>
+                              <Name>IPConfigMode</Name>
+                              <Description>Configure the method this device uses for obtaining an IP address.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="5" type="std:STRING" IndexInDevDesc="5">
+                              <Attributes />
+                              <Value name="_x0035_" visiblename="DeviceName" desc="Configure the Network-/Device- Name, e.g. for DHCP addressing Use case.">'myDevice'</Value>
+                              <Name>DeviceName</Name>
+                              <Description>Configure the Network-/Device- Name, e.g. for DHCP addressing Use case.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="6" type="std:BOOL" IndexInDevDesc="6">
+                              <Attributes />
+                              <Value name="_x0036_" visiblename="WebServer" desc="Configure activation of WEB server">true</Value>
+                              <Name>WebServer</Name>
+                              <Description>Configure activation of WEB server</Description>
+                            </Parameter>
+                            <Parameter ParameterId="9" type="std:ARRAY[0..5] OF BYTE" IndexInDevDesc="7">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0039_" visiblename="MACAddress" offlineaccess="read" desc="MAC Address">[16#D4,16#E9,16#8A,16#D7,16#FD,16#25]</Value>
+                              <Name>MACAddress</Name>
+                              <Description>MAC Address</Description>
+                            </Parameter>
+                            <Parameter ParameterId="10" type="std:STRING" IndexInDevDesc="8">
+                              <Attributes />
+                              <Value name="_x0031_0" visiblename="NetworkInterfaceName" desc="Configure Name of Network Interface">'Wi-Fi'</Value>
+                              <Name>NetworkInterfaceName</Name>
+                              <Description>Configure Name of Network Interface</Description>
+                            </Parameter>
+                            <Parameter ParameterId="11" type="localTypes:ProtocolEnumType" IndexInDevDesc="9">
+                              <Attributes />
+                              <Value name="_x0031_1" visiblename="EtherNetProtocol" desc="Configure EtherNet Protocol (Ethernet2 or 802.3 frames)">0</Value>
+                              <Name>EtherNetProtocol</Name>
+                              <Description>Configure EtherNet Protocol (Ethernet2 or 802.3 frames)</Description>
+                            </Parameter>
+                            <Parameter ParameterId="12" type="std:WSTRING" IndexInDevDesc="10">
+                              <Attributes />
+                              <Value name="_x0031_2" visiblename="NetworkInterfaceName" desc="Configure Name of Network Interface - Unicode">"Wi-Fi"</Value>
+                              <Name>NetworkInterfaceName</Name>
+                              <Description>Configure Name of Network Interface - Unicode</Description>
+                            </Parameter>
+                            <Parameter ParameterId="13" type="std:BOOL" IndexInDevDesc="11">
+                              <Attributes />
+                              <Value name="_x0031_3" visiblename="SaveCommunicationSettings" desc="TRUE: IP, SubnetMask and GatewayAddress will be set to the configured values at the PLC's OS!">FALSE</Value>
+                              <Name>SaveCommunicationSettings</Name>
+                              <Description>TRUE: IP, SubnetMask and GatewayAddress will be set to the configured values at the PLC's OS!</Description>
+                            </Parameter>
+                            <Parameter ParameterId="100" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="12">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_00" visiblename="IPAddress" offlineaccess="read" desc="Actual IP Address of the Controller on the EtherNet bus (IP).">[192, 168, 0, 1]</Value>
+                              <Name>IPAddress</Name>
+                              <Description>Actual IP Address of the Controller on the EtherNet bus (IP).</Description>
+                            </Parameter>
+                            <Parameter ParameterId="101" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="13">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_01" visiblename="SubnetMask" offlineaccess="read" desc="Actual IP Address of the Controller on the EtherNet bus (Mask).">[255, 255, 255, 0]</Value>
+                              <Name>SubnetMask</Name>
+                              <Description>Actual IP Address of the Controller on the EtherNet bus (Mask).</Description>
+                            </Parameter>
+                            <Parameter ParameterId="102" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="14">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_02" visiblename="GatewayAddress" offlineaccess="read" desc="Actual IP Address of the Controller on the EtherNet bus (Gateway).">[0, 0, 0, 0]</Value>
+                              <Name>GatewayAddress</Name>
+                              <Description>Actual IP Address of the Controller on the EtherNet bus (Gateway).</Description>
+                            </Parameter>
+                            <Parameter ParameterId="103" type="localTypes:TransferRateType" IndexInDevDesc="15">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_03" visiblename="TransferRate" offlineaccess="read" desc="Actual Bus speed of the EtherNet.">0</Value>
+                              <Name>TransferRate</Name>
+                              <Description>Actual Bus speed of the EtherNet.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="104" type="localTypes:IPConfigModeType" IndexInDevDesc="16">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_04" visiblename="IPConfigMode" offlineaccess="read" desc="Actual method this device uses for obtaining an IP address.">1</Value>
+                              <Name>IPConfigMode</Name>
+                              <Description>Actual method this device uses for obtaining an IP address.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="105" type="std:STRING" IndexInDevDesc="17">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_05" visiblename="DeviceName" offlineaccess="read" desc="Actual Network-/Device- Name, e.g. for DHCP addressing Use case.">'my Device'</Value>
+                              <Name>DeviceName</Name>
+                              <Description>Actual Network-/Device- Name, e.g. for DHCP addressing Use case.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="106" type="std:BOOL" IndexInDevDesc="18">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_06" visiblename="WebServer" offlineaccess="read" desc="Actual activation state of WEB server">true</Value>
+                              <Name>WebServer</Name>
+                              <Description>Actual activation state of WEB server</Description>
+                            </Parameter>
+                            <Parameter ParameterId="107" type="localTypes:NetworkStatusType" IndexInDevDesc="19">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_07" visiblename="NetworkStatus" offlineaccess="read" desc="Actual network status.">1</Value>
+                              <Name>NetworkStatus</Name>
+                              <Description>Actual network status.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="108" type="localTypes:ModuleStatusType" IndexInDevDesc="20">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_08" visiblename="ModuleStatus" offlineaccess="read" desc="Actual module status.">1</Value>
+                              <Name>ModuleStatus</Name>
+                              <Description>Actual module status.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="109" type="std:ARRAY[0..5] OF BYTE" IndexInDevDesc="21">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_09" visiblename="MACAddress" offlineaccess="read" desc="Actual MAC Address.">[16#0, 16#0, 16#0, 16#0, 16#0, 16#0]</Value>
+                              <Name>MACAddress</Name>
+                              <Description>Actual MAC Address.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="110" type="std:STRING" IndexInDevDesc="22">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_10" visiblename="NetworkInterfaceName" offlineaccess="read" desc="Actual Name of Network Interface">'ether 0'</Value>
+                              <Name>NetworkInterfaceName</Name>
+                              <Description>Actual Name of Network Interface</Description>
+                            </Parameter>
+                            <Parameter ParameterId="111" type="localTypes:ProtocolEnumType" IndexInDevDesc="23">
+                              <Attributes offlineaccess="read" />
+                              <Value name="_x0031_11" visiblename="EtherNetProtocol" offlineaccess="read" desc="Actual configured EtherNet Protocol">0</Value>
+                              <Name>EtherNetProtocol</Name>
+                              <Description>Actual configured EtherNet Protocol</Description>
+                            </Parameter>
+                            <Parameter ParameterId="2006" type="localTypes:EthDiag" IndexInDevDesc="28">
+                              <Attributes channel="diag" offlineaccess="read" onlineaccess="read" />
+                              <Value name="_x0032_006" visiblename="EthDiag" offlineaccess="read" onlineaccess="read" desc="Ethernet diagnostic information">
+                                <Element name="CurrentIP" visiblename="Current IP" />
+                                <Element name="CurrentSubnet" visiblename="Current subnet mask" />
+                                <Element name="CurrentGateway" visiblename="Current gateway address" />
+                                <Element name="IPChanges" visiblename="IP changes" desc="Amount of IP configuration changes since startup (IP or gateway address or subnet mask)" />
+                              </Value>
+                              <Name>EthDiag</Name>
+                              <Description>Ethernet diagnostic information</Description>
+                            </Parameter>
+                            <Parameter ParameterId="2007" type="std:BOOL" IndexInDevDesc="29">
+                              <Attributes channel="diagAck" offlineaccess="none" onlineaccess="none" />
+                              <Value name="_x0032_007" visiblename="Diag Acknowledge" offlineaccess="none" onlineaccess="none" desc="Diag Acknowledge">FALSE</Value>
+                              <Name>Diag Acknowledge</Name>
+                              <Description>Diag Acknowledge</Description>
+                            </Parameter>
+                            <Parameter ParameterId="10000000" type="std:BOOL" IndexInDevDesc="30">
+                              <Attributes offlineaccess="none" />
+                              <Value name="_x0031_0000000" visiblename="WebserverVisible" offlineaccess="none" desc="enable/disable configuration of parameter WebServer">false</Value>
+                              <Name>WebserverVisible</Name>
+                              <Description>enable/disable configuration of parameter WebServer</Description>
+                            </Parameter>
+                            <Parameter ParameterId="10000001" type="std:BOOL" IndexInDevDesc="31">
+                              <Attributes offlineaccess="none" />
+                              <Value name="_x0031_0000001" visiblename="NetworkInterfaceVisible" offlineaccess="none" desc="enable/disable configuration of parameter NetworkInterfaceName">true</Value>
+                              <Name>NetworkInterfaceVisible</Name>
+                              <Description>enable/disable configuration of parameter NetworkInterfaceName</Description>
+                            </Parameter>
+                            <Parameter ParameterId="10000002" type="std:BOOL" IndexInDevDesc="32">
+                              <Attributes download="false" offlineaccess="none" />
+                              <Value name="_x0031_0000002" visiblename="OnlineStatusScreenEnabled" offlineaccess="none" desc="enable/disable Online-Status Screen">false</Value>
+                              <Name>OnlineStatusScreenEnabled</Name>
+                              <Description>enable/disable Online-Status Screen</Description>
+                            </Parameter>
+                            <Parameter ParameterId="10000003" type="std:WSTRING" IndexInDevDesc="33">
+                              <Attributes download="false" offlineaccess="read" />
+                              <Value name="_x0031_0000003" visiblename="ReadOnlyNIC" offlineaccess="read" desc="NIC whose communication settings shall not be changed.">""</Value>
+                              <Name>ReadOnlyNIC</Name>
+                              <Description>NIC whose communication settings shall not be changed.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="10000004" type="std:BOOL" IndexInDevDesc="34">
+                              <Attributes offlineaccess="none" />
+                              <Value name="_x0031_0000004" visiblename="UseAsyncTask" offlineaccess="none" desc="Use async task to check the network connectivity. This relieves the bus cycle task.">true</Value>
+                              <Name>UseAsyncTask</Name>
+                              <Description>Use async task to check the network connectivity. This relieves the bus cycle task.</Description>
+                            </Parameter>
+                            <Parameter ParameterId="20000000" type="std:__XWORD" IndexInDevDesc="35">
+                              <Attributes offlineaccess="none" />
+                              <Value name="_x0032_0000000" visiblename="Dummy Parameter" offlineaccess="none" desc="Dummy Parameter">0</Value>
+                              <Name>Dummy Parameter</Name>
+                              <Description>Dummy Parameter</Description>
+                            </Parameter>
+                            <Parameter ParameterId="805306369" type="std:BOOL" IndexInDevDesc="36">
+                              <Attributes download="false" offlineaccess="none" />
+                              <Value name="_x0038_05306369" visiblename="ShowLoggerPage" offlineaccess="none" desc="Show the logger page for the scanner">true</Value>
+                              <Name>ShowLoggerPage</Name>
+                              <Description>Show the logger page for the scanner</Description>
+                            </Parameter>
+                          </HostParameterSet>
+                          <DriverInfo />
+                        </Connector>
+                        <DeviceParameterSet />
+                      </DeviceType>
+                    </Device>
+                  </data>
+                  <data name="configurations" handleUnknown="discard">
+                    <configurations>
+                      <configuration name="Modbus_TCP_Client">
+                        <addData>
+                          <data name="Device" handleUnknown="discard">
+                            <Device xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="">
+                              <DeviceType>
+                                <DeviceIdentification>
+                                  <Type>88</Type>
+                                  <Id>0000 0003</Id>
+                                  <Version>4.6.0.0</Version>
+                                </DeviceIdentification>
+                                <Connector moduleType="88" role="child" interface="Common.Ethernet" connectorId="1">
+                                  <HostParameterSet />
+                                </Connector>
+                                <Connector moduleType="88" interface="Common.ModbusTCPMaster" connectorId="2" hostpath="1">
+                                  <HostParameterSet>
+                                    <Parameter ParameterId="8000" type="std:BOOL" IndexInDevDesc="0">
+                                      <Attributes download="false" offlineaccess="read" />
+                                      <Value name="_x0038_000" visiblename="ExtendedChannelConfig" offlineaccess="read" desc="Use the new Channel-Config format">true</Value>
+                                      <Name>ExtendedChannelConfig</Name>
+                                      <Description>Use the new Channel-Config format</Description>
+                                    </Parameter>
+                                    <Parameter ParameterId="8002" type="std:BOOL" IndexInDevDesc="1">
+                                      <Attributes onlineaccess="read" />
+                                      <Value name="_x0038_002" visiblename="OptimizationOn" onlineaccess="read" desc="the driver optimizes the io update">TRUE</Value>
+                                      <Name>OptimizationOn</Name>
+                                      <Description>the driver optimizes the io update</Description>
+                                    </Parameter>
+                                    <Parameter ParameterId="9001" type="std:UDINT" IndexInDevDesc="2">
+                                      <Attributes />
+                                      <Value name="_x0039_001" visiblename="ResponseTimeOut" desc="Response time in milliseconds">1000</Value>
+                                      <Name>ResponseTimeOut</Name>
+                                      <Description>Response time in milliseconds</Description>
+                                    </Parameter>
+                                    <Parameter ParameterId="9002" type="std:BOOL" IndexInDevDesc="3">
+                                      <Attributes />
+                                      <Value name="_x0039_002" visiblename="AutoReconnect" desc="auto-confirm error and re-establish TCP connection">TRUE</Value>
+                                      <Name>AutoReconnect</Name>
+                                      <Description>auto-confirm error and re-establish TCP connection</Description>
+                                    </Parameter>
+                                    <Parameter ParameterId="9003" type="std:BOOL" IndexInDevDesc="4">
+                                      <Attributes />
+                                      <Value name="_x0039_003" visiblename="EnableChannelStatusMappings" desc="Additional mapping options for channel status in TCP Server I/O-Mapping">FALSE</Value>
+                                      <Name>EnableChannelStatusMappings</Name>
+                                      <Description>Additional mapping options for channel status in TCP Server I/O-Mapping</Description>
+                                    </Parameter>
+                                    <Parameter ParameterId="9010" type="local:FBInstance" IndexInDevDesc="5">
+                                      <Attributes download="false" offlineaccess="read" />
+                                      <Value name="_x0039_010" visiblename="ModbusTCP Client Instance" offlineaccess="read" desc="Implicit Function Block for Modbus Clients.">
+                                        <Element name="FBType" visiblename="FBType">'ModbusTCPSlaveUnit'</Element>
+                                        <Element name="FBDiagType" visiblename="FBDiagType">'ModbusTCPSlaveUnit_Diag'</Element>
+                                        <Element name="InitMethodName" visiblename="InitMethodName">'Initialize'</Element>
+                                      </Value>
+                                      <Name>ModbusTCP Client Instance</Name>
+                                      <Description>Implicit Function Block for Modbus Clients.</Description>
+                                    </Parameter>
+                                  </HostParameterSet>
+                                  <DriverInfo />
+                                </Connector>
+                                <DeviceParameterSet />
+                              </DeviceType>
+                            </Device>
+                          </data>
+                          <data name="configurations" handleUnknown="discard">
+                            <configurations>
+                              <configuration name="Modbus_TCP_Server">
+                                <addData>
+                                  <data name="Device" handleUnknown="discard">
+                                    <Device xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="">
+                                      <DeviceType>
+                                        <DeviceIdentification>
+                                          <Type>89</Type>
+                                          <Id>0000 0005</Id>
+                                          <Version>4.6.0.0</Version>
+                                        </DeviceIdentification>
+                                        <Connector moduleType="89" role="child" interface="Common.ModbusTCPMaster" connectorId="1">
+                                          <HostParameterSet>
+                                            <Parameter ParameterId="8000" type="std:BOOL" IndexInDevDesc="0">
+                                              <Attributes download="false" offlineaccess="read" />
+                                              <Value name="_x0038_000" visiblename="NewChannelConfig" offlineaccess="read" desc="Use the new Channel-Config format">true</Value>
+                                              <Name>NewChannelConfig</Name>
+                                              <Description>Use the new Channel-Config format</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="9100" type="std:USINT" IndexInDevDesc="1">
+                                              <Attributes />
+                                              <Value name="_x0039_100" visiblename="Unit-ID" desc="Unit-ID of the Device">1</Value>
+                                              <Name>Unit-ID</Name>
+                                              <Description>Unit-ID of the Device</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="9101" type="std:DWORD" IndexInDevDesc="2">
+                                              <Attributes />
+                                              <Value name="_x0039_101" visiblename="ResponseTimeout" desc="Maximum time for a Server to respond in ms">1000</Value>
+                                              <Name>ResponseTimeout</Name>
+                                              <Description>Maximum time for a Server to respond in ms</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="9102" type="std:ARRAY[0..3] OF BYTE" IndexInDevDesc="3">
+                                              <Attributes />
+                                              <Value name="_x0039_102" visiblename="IPAddress" desc="Configure IP Address of TCP Server.">[127, 0, 0, 1]</Value>
+                                              <Name>IPAddress</Name>
+                                              <Description>Configure IP Address of TCP Server.</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="9103" type="std:UINT" IndexInDevDesc="4">
+                                              <Attributes />
+                                              <Value name="_x0039_103" visiblename="Port" desc="Port where the Server is listening">502</Value>
+                                              <Name>Port</Name>
+                                              <Description>Port where the Server is listening</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="9200" type="localTypes:ServerDiagT" IndexInDevDesc="5">
+                                              <Attributes channel="diag" offlineaccess="read" onlineaccess="read" />
+                                              <Value name="_x0039_200" visiblename="Server Diag" offlineaccess="read" onlineaccess="read" desc="Server's diagnostic information">
+                                                <Element name="StructVersion" visiblename="Diag Version" offlineaccess="none">1</Element>
+                                                <Element name="ComState" visiblename="ComState" desc="Current State of TCP Connection" />
+                                                <Element name="align" visiblename="align" offlineaccess="none" />
+                                                <Element name="RequestCounter" visiblename="Request Counter" />
+                                                <Element name="ErrorCounter" visiblename="Error Counter" />
+                                                <Element name="LastError" visiblename="Last Error">
+                                                  <Element name="Timestamp" visiblename="Timestamp" />
+                                                  <Element name="ChannelIndex" visiblename="Channel Index">-1</Element>
+                                                  <Element name="ErrorCode" visiblename="Error Code">16#FF</Element>
+                                                </Element>
+                                              </Value>
+                                              <Name>Server Diag</Name>
+                                              <Description>Server's diagnostic information</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="9201" type="std:BOOL" IndexInDevDesc="6">
+                                              <Attributes channel="diagAck" offlineaccess="none" onlineaccess="none" />
+                                              <Value name="_x0039_201" visiblename="Confirm Diagnosis" offlineaccess="none" onlineaccess="none">FALSE</Value>
+                                              <Name>Confirm Diagnosis</Name>
+                                            </Parameter>
+                                            <Parameter ParameterId="17825792" type="localTypes:CHANNEL_PACKED">
+                                              <Attributes />
+                                              <Value name="_x0031_7825792" visiblename="Sensors" desc="ChannelConfig">
+                                                <Element name="FunctionCode" visiblename="Function Code">2</Element>
+                                                <Element name="ReadOffset" visiblename="Read Offset">16#0000</Element>
+                                                <Element name="ReadLength" visiblename="Read Length">4</Element>
+                                                <Element name="WriteOffset" visiblename="Write Offset">0</Element>
+                                                <Element name="WriteLength" visiblename="Write Length">0</Element>
+                                                <Element name="Trigger" visiblename="Trigger">5</Element>
+                                                <Element name="CycleTime" visiblename="Cycle Time">20</Element>
+                                                <Element name="ErrorHandling" visiblename="Error Handling">true</Element>
+                                                <Element name="EnableRegisterBitMapping" visiblename="EnableRegisterBitMapping" />
+                                              </Value>
+                                              <Name>Sensors</Name>
+                                              <Description>ChannelConfig</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="21037056" type="std:ARRAY[0..0] OF BYTE">
+                                              <Attributes channel="input" />
+                                              <Value name="_x0032_1037056_0_0_0" visiblename="Sensors[0]" desc="Read Discrete Inputs">
+                                                <Element name="_x0032_1037056_0_0_0_0" visiblename="Bit0" desc="0x0000">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_1" visiblename="Bit1" desc="0x0001">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_2" visiblename="Bit2" desc="0x0002">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_3" visiblename="Bit3" desc="0x0003">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_4" visiblename="Bit4" offlineaccess="none" desc="Read Discrete Inputs">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_5" visiblename="Bit5" offlineaccess="none" desc="Read Discrete Inputs">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_6" visiblename="Bit6" offlineaccess="none" desc="Read Discrete Inputs">FALSE</Element>
+                                                <Element name="_x0032_1037056_0_0_0_7" visiblename="Bit7" offlineaccess="none" desc="Read Discrete Inputs">FALSE</Element>
+                                              </Value>
+                                              <Name>Sensors</Name>
+                                              <Description>Read Discrete Inputs</Description>
+                                              <Mapping>
+                                                <Element name="_x0032_1037056_0_0_0">
+                                                  <Element name="_x0032_1037056_0_0_0_0">Application.GVL_IO.S_Gate</Element>
+                                                  <Element name="_x0032_1037056_0_0_0_1">Application.GVL_IO.S_Pusher</Element>
+                                                  <Element name="_x0032_1037056_0_0_0_2">Application.GVL_IO.Pusher_Front</Element>
+                                                  <Element name="_x0032_1037056_0_0_0_3">Application.GVL_IO.Pusher_Back</Element>
+                                                </Element>
+                                              </Mapping>
+                                            </Parameter>
+                                            <Parameter ParameterId="34603008" type="localTypes:CHANNEL_PACKED">
+                                              <Attributes />
+                                              <Value name="_x0033_4603008" visiblename="Actuators" desc="ChannelConfig">
+                                                <Element name="FunctionCode" visiblename="Function Code">15</Element>
+                                                <Element name="ReadOffset" visiblename="Read Offset">0</Element>
+                                                <Element name="ReadLength" visiblename="Read Length">0</Element>
+                                                <Element name="WriteOffset" visiblename="Write Offset">16#0000</Element>
+                                                <Element name="WriteLength" visiblename="Write Length">4</Element>
+                                                <Element name="Trigger" visiblename="Trigger">5</Element>
+                                                <Element name="CycleTime" visiblename="Cycle Time">20</Element>
+                                                <Element name="ErrorHandling" visiblename="Error Handling">true</Element>
+                                                <Element name="EnableRegisterBitMapping" visiblename="EnableRegisterBitMapping" />
+                                              </Value>
+                                              <Name>Actuators</Name>
+                                              <Description>ChannelConfig</Description>
+                                            </Parameter>
+                                            <Parameter ParameterId="42074112" type="std:ARRAY[0..0] OF BYTE">
+                                              <Attributes channel="output" />
+                                              <Value name="_x0034_2074112_0_0_0" visiblename="Actuators[0]" desc="Write Multiple Coils">
+                                                <Element name="_x0034_2074112_0_0_0_0" visiblename="Bit0" desc="0x0000">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_1" visiblename="Bit1" desc="0x0001">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_2" visiblename="Bit2" desc="0x0002">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_3" visiblename="Bit3" desc="0x0003">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_4" visiblename="Bit4" offlineaccess="none" desc="Write Multiple Coils">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_5" visiblename="Bit5" offlineaccess="none" desc="Write Multiple Coils">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_6" visiblename="Bit6" offlineaccess="none" desc="Write Multiple Coils">FALSE</Element>
+                                                <Element name="_x0034_2074112_0_0_0_7" visiblename="Bit7" offlineaccess="none" desc="Write Multiple Coils">FALSE</Element>
+                                              </Value>
+                                              <Name>Actuators</Name>
+                                              <Description>Write Multiple Coils</Description>
+                                              <Mapping>
+                                                <Element name="_x0034_2074112_0_0_0">
+                                                  <Element name="_x0034_2074112_0_0_0_0">Application.GVL_IO.Conv_Entry</Element>
+                                                  <Element name="_x0034_2074112_0_0_0_1">Application.GVL_IO.Conv_Main</Element>
+                                                  <Element name="_x0034_2074112_0_0_0_2">Application.GVL_IO.Pusher_Extend</Element>
+                                                  <Element name="_x0034_2074112_0_0_0_3">Application.GVL_IO.Emitter_Emit</Element>
+                                                </Element>
+                                              </Mapping>
+                                            </Parameter>
+                                            <Parameter ParameterId="1879052288" type="std:UDINT" IndexInDevDesc="7">
+                                              <Attributes offlineaccess="read" onlineaccess="read" />
+                                              <Value name="_x0031_879052288" visiblename="ConfigVersion" offlineaccess="read" onlineaccess="read">16#03050B00</Value>
+                                              <Name>ConfigVersion</Name>
+                                            </Parameter>
+                                          </HostParameterSet>
+                                          <DriverInfo />
+                                        </Connector>
+                                        <Connector moduleType="95" interface="Common.ModbusSerialGateway" connectorId="2" hostpath="1">
+                                          <HostParameterSet />
+                                        </Connector>
+                                        <DeviceParameterSet />
+                                      </DeviceType>
+                                    </Device>
+                                  </data>
+                                  <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                                    <ObjectId>5fc90c3f-532e-466e-90c2-4997c85245e5</ObjectId>
+                                  </data>
+                                </addData>
+                              </configuration>
+                            </configurations>
+                          </data>
+                          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                            <ObjectId>41c8bd59-c6a5-46da-a36c-1a499edb25e9</ObjectId>
+                          </data>
+                        </addData>
+                      </configuration>
+                    </configurations>
+                  </data>
+                  <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+                    <ObjectId>38aa70b1-c4db-4ecc-ae87-58e0c14da662</ObjectId>
+                  </data>
+                </addData>
+              </configuration>
+            </configurations>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>8355d440-1265-4ebb-a62e-c2a6c1d7a1f5</ObjectId>
+          </data>
+        </addData>
+      </configuration>
+    </configurations>
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Object Name="Device" ObjectId="8355d440-1265-4ebb-a62e-c2a6c1d7a1f5">
+          <Object Name="Application" ObjectId="0136f927-9224-4add-a42c-474e1ab6eeb4">
+            <Object Name="Gestionnaire de bibliothèque" ObjectId="13d49a55-e0ae-4160-8da3-cd4d7f797c58" />
+            <Object Name="MainTask" ObjectId="f5f720d3-e056-4237-bd5e-6b457a6d3d2e" />
+            <Object Name="GVL_Vision" ObjectId="4e0e8fc6-55e6-4623-9645-63b2dbed69c3" />
+            <Object Name="GVL_IO" ObjectId="842458a5-b7b2-43f0-bf05-1e295d168e67" />
+            <Object Name="PRG_Station" ObjectId="921a03a3-cbef-47a8-b3f2-02c5b8332178" />
+            <Object Name="PLC_PRG" ObjectId="bbeb0856-1caf-4b1e-aa64-e0f0b15b9b40" />
+            <Object Name="FB_FifoBool" ObjectId="c2a64ea5-b8a9-4e06-b610-2ee5b36d1dfb" />
+          </Object>
+          <Object Name="Ethernet" ObjectId="38aa70b1-c4db-4ecc-ae87-58e0c14da662">
+            <Object Name="Modbus_TCP_Client" ObjectId="41c8bd59-c6a5-46da-a36c-1a499edb25e9">
+              <Object Name="Modbus_TCP_Server" ObjectId="5fc90c3f-532e-466e-90c2-4997c85245e5" />
+            </Object>
+          </Object>
+        </Object>
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>
