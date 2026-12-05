@@ -2,6 +2,8 @@
 # Real-time visual inspection station — AI + PLC + digital twin
 https://github.com/user-attachments/assets/67657662-e01e-4de5-8463-ebe416e7dd59
 
+**English** · [Français](README.fr.md)
+
 An inspection station that runs from image to actuator: an anomaly-detection model decides whether each part
 is **OK** or **NOK**, a **CODESYS PLC** (Ladder) tracks the part along the line, and the pusher of a
 **Factory I/O** simulated conveyor ejects the bad ones. The model is trained on **good parts only**: it never
