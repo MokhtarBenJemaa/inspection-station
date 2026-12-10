@@ -1,7 +1,7 @@
 
 
 # Station d'inspection visuelle temps réel — IA + automate + jumeau numérique
-https://github.com/user-attachments/assets/6c9b4edc-cfa8-481c-8777-8373a8470c7a
+https://github.com/user-attachments/assets/4f8167df-64e3-4cf7-a809-2ce16056f7e6
 
 **Français** · [English](README.md)
 
