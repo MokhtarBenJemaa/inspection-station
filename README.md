@@ -1,6 +1,7 @@
 
+
 # Real-time visual inspection station — AI + PLC + digital twin
-https://github.com/user-attachments/assets/67657662-e01e-4de5-8463-ebe416e7dd59
+https://github.com/user-attachments/assets/b25c2cff-becc-4051-8305-397a30d94bff
 
 **English** · [Français](README.fr.md)
 
